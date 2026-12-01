@@ -113,8 +113,20 @@ export default {
 
     this.reload();
     this.workspace.addChangeListener(this.onChange);
+
+    // Blockly measures its host once, when injected, and again only when
+    // the window resizes. A workspace inside a tab is injected while the tab
+    // is still sliding in, or hidden, and keeps whatever size it saw then.
+    // Re-measure whenever the host itself changes size.
+    if (typeof ResizeObserver !== 'undefined') {
+      this.resizer = new ResizeObserver(() => {
+        if (this.workspace) Blockly.svgResize(this.workspace);
+      });
+      this.resizer.observe(this.$refs.host);
+    }
   },
   beforeDestroy() {
+    if (this.resizer) this.resizer.disconnect();
     if (this.workspace) this.workspace.dispose();
   },
   methods: {
@@ -221,5 +233,17 @@ export default {
 .blockly-title { font-weight: 600; }
 .blockly-hint { opacity: .6; font-size: 12px; }
 .blockly-error { font-size: 12px; color: #d4614f; }
-.blockly-host { flex: 1; min-height: 320px; }
+.blockly-host { flex: 1; min-height: 320px; position: relative; }
+/*
+ * Blockly sizes its injection div as height: 100% of the host. The host's
+ * height comes from flex and min-height, which a percentage cannot resolve
+ * against, so the div was 0 px tall - and it has overflow: hidden, so the
+ * whole workspace was clipped away. It showed only during a tab's slide-in,
+ * while Vuetify sets an explicit height on the tab container for the
+ * animation; when the animation ended the height went and so did the
+ * blocks. Filling the host absolutely does not depend on any of that.
+ */
+.blockly-host ::v-deep .injectionDiv {
+  position: absolute; top: 0; right: 0; bottom: 0; left: 0;
+}
 </style>

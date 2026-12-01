@@ -176,6 +176,17 @@ export default {
   mounted() {
     this.redraw();
   },
+  /**
+   * Setting a canvas's width or height erases it. The watchers above draw
+   * as soon as the data changes, which is before Vue has applied the new
+   * size - so anything that resized a canvas (a longer effect, more steps
+   * in a tune, a change of actor size) drew the picture and then had it wiped, and it stayed
+   * blank until the next stroke drew it again. `updated` runs after the DOM
+   * has been patched, so a redraw here is the one that sticks.
+   */
+  updated() {
+    this.redraw();
+  },
   methods: {
     /** 6-bit 00BBGGRR -> CSS. Each channel is two bits, so 0..3 -> 0..255. */
     css(v) {
